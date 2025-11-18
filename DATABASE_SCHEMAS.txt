@@ -1,0 +1,459 @@
+================================================================================
+DATABASE SCHEMAS - Django REST API Property Rental Platform
+================================================================================
+
+Generated: November 18, 2025
+Database: SQLite (sample-data.db)
+Django Models: apps/core/models/
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+
+1. SQLite Database Schema (Original)
+2. Django Models Schema
+3. Table Relationships
+4. Field Descriptions
+5. Indexes and Constraints
+
+================================================================================
+1. SQLITE DATABASE SCHEMA (ORIGINAL)
+================================================================================
+
+--- PROPERTIES TABLE ---
+CREATE TABLE properties (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT,
+    property_type TEXT NOT NULL,
+    address TEXT NOT NULL,
+    city TEXT NOT NULL,
+    country TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    bedrooms INTEGER NOT NULL,
+    bathrooms REAL NOT NULL,
+    max_guests INTEGER NOT NULL,
+    base_price_per_night REAL NOT NULL,
+    currency TEXT DEFAULT 'USD',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+--- PROPERTY AMENITIES TABLE ---
+CREATE TABLE property_amenities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    property_id INTEGER NOT NULL,
+    amenity TEXT NOT NULL,
+    FOREIGN KEY (property_id) REFERENCES properties(id)
+);
+
+--- PRICING RULES TABLE ---
+CREATE TABLE pricing_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    property_id INTEGER NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    price_multiplier REAL DEFAULT 1.0,
+    FOREIGN KEY (property_id) REFERENCES properties(id)
+);
+
+--- BOOKINGS TABLE ---
+CREATE TABLE bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    property_id INTEGER NOT NULL,
+    check_in DATE NOT NULL,
+    check_out DATE NOT NULL,
+    guest_name TEXT,
+    guest_email TEXT,
+    total_price REAL,
+    status TEXT DEFAULT 'confirmed',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (property_id) REFERENCES properties(id)
+);
+
+--- PROPERTY IMAGES TABLE ---
+CREATE TABLE property_images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    property_id INTEGER NOT NULL,
+    image_url TEXT NOT NULL,
+    is_primary BOOLEAN DEFAULT 0,
+    FOREIGN KEY (property_id) REFERENCES properties(id)
+);
+
+--- USERS TABLE (Django) ---
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT 1,
+    is_staff BOOLEAN DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+================================================================================
+2. DJANGO MODELS SCHEMA
+================================================================================
+
+--- USER MODEL ---
+Model: User
+Table: users
+Purpose: User authentication and management
+
+Fields:
+  - id (AutoField): Primary key
+  - email (EmailField): Unique, max 255 chars, indexed
+  - password (CharField): Hashed password, max 255 chars
+  - first_name (CharField): Max 100 chars
+  - last_name (CharField): Max 100 chars
+  - is_active (BooleanField): Default True
+  - is_staff (BooleanField): Default False
+  - created_at (DateTimeField): Auto-generated on creation
+  - updated_at (DateTimeField): Auto-updated on save
+
+Methods:
+  - set_password(raw_password): Hash and set password
+  - check_password(raw_password): Verify password
+  - full_name (property): Returns "First Last"
+
+Indexes:
+  - email (unique)
+  - created_at
+
+--- PROPERTY MODEL ---
+Model: Property
+Table: properties
+Purpose: Rental properties (apartments, houses, villas, etc.)
+
+Fields:
+  - id (AutoField): Primary key
+  - name (CharField): Max 255 chars
+  - description (TextField): Optional, unlimited length
+  - property_type (CharField): Max 50 chars
+    Choices: apartment, house, villa, condo, studio, other
+  - address (CharField): Max 500 chars
+  - city (CharField): Max 100 chars
+  - country (CharField): Max 100 chars
+  - latitude (FloatField): GPS coordinate
+  - longitude (FloatField): GPS coordinate
+  - bedrooms (IntegerField): Number of bedrooms
+  - bathrooms (FloatField): Number of bathrooms (allows 0.5)
+  - max_guests (IntegerField): Maximum occupancy
+  - base_price_per_night (DecimalField): 10 digits, 2 decimals
+  - currency (CharField): Max 3 chars, default 'USD'
+    Choices: USD, EUR, GBP, CAD
+  - created_at (DateTimeField): Auto-generated
+  - updated_at (DateTimeField): Auto-updated
+
+Relationships:
+  - amenities (Many): Related PropertyAmenity objects
+  - images (Many): Related PropertyImage objects
+  - pricing_rules (Many): Related PricingRule objects
+  - bookings (Many): Related Booking objects
+
+Indexes:
+  - (city, country) composite
+  - property_type
+  - base_price_per_night
+
+--- PROPERTY AMENITY MODEL ---
+Model: PropertyAmenity
+Table: property_amenities
+Purpose: Property amenities (WiFi, Pool, Parking, etc.)
+
+Fields:
+  - id (AutoField): Primary key
+  - property (ForeignKey): References Property, CASCADE delete
+  - amenity (CharField): Max 100 chars
+
+Relationships:
+  - property: Parent Property object (related_name='amenities')
+
+Indexes:
+  - (property, amenity) composite
+
+--- PROPERTY IMAGE MODEL ---
+Model: PropertyImage
+Table: property_images
+Purpose: Property photos and images
+
+Fields:
+  - id (AutoField): Primary key
+  - property (ForeignKey): References Property, CASCADE delete
+  - image_url (URLField): Max 500 chars
+  - is_primary (BooleanField): Default False, marks featured image
+
+Relationships:
+  - property: Parent Property object (related_name='images')
+
+Indexes:
+  - (property, is_primary) composite
+
+Ordering:
+  - is_primary DESC, id ASC (primary image first)
+
+--- PRICING RULE MODEL ---
+Model: PricingRule
+Table: pricing_rules
+Purpose: Dynamic pricing based on date ranges (seasonal pricing)
+
+Fields:
+  - id (AutoField): Primary key
+  - property (ForeignKey): References Property, CASCADE delete
+  - start_date (DateField): Rule start date
+  - end_date (DateField): Rule end date
+  - price_multiplier (DecimalField): 5 digits, 2 decimals, default 1.0
+    Examples: 1.5 = 50% increase, 0.8 = 20% discount
+
+Relationships:
+  - property: Parent Property object (related_name='pricing_rules')
+
+Indexes:
+  - (property, start_date, end_date) composite
+
+Ordering:
+  - start_date ASC
+
+--- BOOKING MODEL ---
+Model: Booking
+Table: bookings
+Purpose: Guest reservations and bookings
+
+Fields:
+  - id (AutoField): Primary key
+  - property (ForeignKey): References Property, CASCADE delete
+  - check_in (DateField): Check-in date
+  - check_out (DateField): Check-out date
+  - guest_name (CharField): Max 255 chars, optional
+  - guest_email (EmailField): Optional
+  - total_price (DecimalField): 10 digits, 2 decimals, optional
+  - status (CharField): Max 20 chars, default 'confirmed'
+    Choices: pending, confirmed, cancelled, completed
+  - created_at (DateTimeField): Auto-generated
+
+Relationships:
+  - property: Parent Property object (related_name='bookings')
+
+Methods:
+  - get_duration_nights(): Calculate number of nights
+  - duration_nights (property): Number of nights (check_out - check_in)
+
+Indexes:
+  - (property, check_in, check_out) composite
+  - status
+  - guest_email
+
+Ordering:
+  - created_at DESC
+
+================================================================================
+3. TABLE RELATIONSHIPS
+================================================================================
+
+Property (1) ---< (Many) PropertyAmenity
+  - One property can have many amenities
+  - CASCADE delete: Deleting property removes all amenities
+
+Property (1) ---< (Many) PropertyImage
+  - One property can have many images
+  - CASCADE delete: Deleting property removes all images
+
+Property (1) ---< (Many) PricingRule
+  - One property can have many pricing rules
+  - CASCADE delete: Deleting property removes all pricing rules
+
+Property (1) ---< (Many) Booking
+  - One property can have many bookings
+  - CASCADE delete: Deleting property removes all bookings
+
+User (Independent)
+  - No direct relationships to properties
+  - Can be linked via authentication system
+
+================================================================================
+4. FIELD DESCRIPTIONS
+================================================================================
+
+--- PROPERTY TYPES ---
+apartment: Multi-unit building
+house: Single-family home
+villa: Luxury detached residence
+condo: Condominium unit
+studio: Single-room apartment
+other: Other property types
+
+--- BOOKING STATUSES ---
+pending: Awaiting confirmation
+confirmed: Booking confirmed
+cancelled: Booking cancelled by guest/host
+completed: Booking completed (past check-out date)
+
+--- CURRENCIES ---
+USD: US Dollar
+EUR: Euro
+GBP: British Pound
+CAD: Canadian Dollar
+
+--- PRICE MULTIPLIERS ---
+< 1.0: Discount (e.g., 0.8 = 20% off)
+= 1.0: Standard price
+> 1.0: Premium (e.g., 1.5 = 50% increase)
+
+Examples:
+- Summer peak season: 1.5x multiplier
+- Winter off-season: 0.8x multiplier
+- Holiday weekends: 2.0x multiplier
+
+================================================================================
+5. INDEXES AND CONSTRAINTS
+================================================================================
+
+PRIMARY KEYS:
+  - All tables have auto-incrementing integer primary keys
+
+UNIQUE CONSTRAINTS:
+  - users.email: Each email must be unique
+
+FOREIGN KEY CONSTRAINTS:
+  - property_amenities.property_id → properties.id (CASCADE)
+  - property_images.property_id → properties.id (CASCADE)
+  - pricing_rules.property_id → properties.id (CASCADE)
+  - bookings.property_id → properties.id (CASCADE)
+
+DATABASE INDEXES:
+  - users: email, created_at
+  - properties: (city, country), property_type, base_price_per_night
+  - property_amenities: (property_id, amenity)
+  - property_images: (property_id, is_primary)
+  - pricing_rules: (property_id, start_date, end_date)
+  - bookings: (property_id, check_in, check_out), status, guest_email
+
+PERFORMANCE OPTIMIZATIONS:
+  - Composite indexes for common query patterns
+  - Foreign key indexes for join operations
+  - Date range indexes for availability queries
+  - Text indexes for search operations
+
+================================================================================
+6. DATA VOLUME (sample-data.db)
+================================================================================
+
+Approximate record counts:
+  - Properties: 50+
+  - Property Amenities: 100+
+  - Property Images: 150+
+  - Pricing Rules: Variable
+  - Bookings: Multiple active and historical
+
+Geographic distribution:
+  - Multiple cities: Miami, New York, Los Angeles, etc.
+  - Multiple countries: USA, etc.
+
+Price range:
+  - Budget: $50-100/night
+  - Mid-range: $100-300/night
+  - Luxury: $300+/night
+
+================================================================================
+7. API ENDPOINTS USING THESE SCHEMAS
+================================================================================
+
+Properties:
+  GET    /api/v1/properties/
+  POST   /api/v1/properties/
+  GET    /api/v1/properties/{id}/
+  PUT    /api/v1/properties/{id}/
+  PATCH  /api/v1/properties/{id}/
+  DELETE /api/v1/properties/{id}/
+  GET    /api/v1/properties/{id}/availability/
+  POST   /api/v1/properties/calculate-price/
+  GET    /api/v1/properties/search-by-location/
+
+Bookings:
+  GET    /api/v1/bookings/
+  POST   /api/v1/bookings/
+  GET    /api/v1/bookings/{id}/
+  PUT    /api/v1/bookings/{id}/
+  PATCH  /api/v1/bookings/{id}/
+  DELETE /api/v1/bookings/{id}/
+  POST   /api/v1/bookings/{id}/cancel/
+  POST   /api/v1/bookings/{id}/confirm/
+  POST   /api/v1/bookings/{id}/complete/
+
+Users:
+  GET    /api/v1/users/
+  POST   /api/v1/users/
+  GET    /api/v1/users/{id}/
+  PUT    /api/v1/users/{id}/
+  PATCH  /api/v1/users/{id}/
+  DELETE /api/v1/users/{id}/
+
+Authentication:
+  POST   /api/v1/auth/login/
+  POST   /api/v1/auth/refresh/
+
+================================================================================
+8. VALIDATION RULES (Pydantic)
+================================================================================
+
+User Creation:
+  - Email: Valid email format
+  - Password: Min 8 chars, must contain uppercase, lowercase, number, special char
+  - Names: Only letters and spaces
+
+Property Creation:
+  - Name: 1-255 chars
+  - Property type: Must be in allowed list
+  - Coordinates: Latitude -90 to 90, Longitude -180 to 180
+  - Bedrooms/bathrooms: >= 0
+  - Max guests: >= 1
+  - Price: > 0
+
+Booking Creation:
+  - Check-out must be after check-in
+  - Check-in cannot be in the past
+  - Maximum duration: 90 days
+  - Guest name: Only letters, spaces, hyphens
+  - Property must be available for selected dates
+
+================================================================================
+9. SECURITY FEATURES
+================================================================================
+
+Password Security:
+  - Bcrypt hashing
+  - Salt per password
+  - Never stored in plain text
+
+SQL Injection Protection:
+  - Django ORM parameterized queries
+  - No raw SQL exposed to users
+
+XSS Protection:
+  - Input sanitization in validators
+  - Output escaping in templates
+
+Access Control:
+  - JWT authentication for protected endpoints
+  - Role-based permissions (is_staff flag)
+
+Rate Limiting:
+  - 5 attempts/minute for login
+  - 100 requests/hour for anonymous
+  - 1000 requests/hour for authenticated
+
+================================================================================
+END OF DATABASE SCHEMAS DOCUMENTATION
+================================================================================
+
+For more information:
+  - API Documentation: API_DOCUMENTATION.md
+  - Features Guide: FEATURES_IMPLEMENTED.md
+  - Setup Instructions: SETUP_INSTRUCTIONS.md
+  - Testing Guide: TESTING_GUIDE.md
+
+Generated by Django REST Framework Property Rental Platform
+

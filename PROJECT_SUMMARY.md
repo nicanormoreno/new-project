@@ -1,8 +1,8 @@
-# Django REST Framework Project - Complete Summary
+# Python Backend - Complete Summary
 
 ## 🎯 Project Overview
 
-A production-ready Django REST API with PostgreSQL, following industry best practices and OWASP security recommendations. The project implements a property rental/booking system (similar to Airbnb) with a strict layered architecture.
+A production-ready Django REST API backend with PostgreSQL, following industry best practices and OWASP security recommendations. This backend powers a property rental/booking platform (similar to Airbnb) with a strict layered architecture, advanced map features, and comprehensive API documentation.
 
 ## 📋 What Was Created
 

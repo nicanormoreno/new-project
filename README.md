@@ -1,6 +1,6 @@
-# Django REST API Project
+# Python Backend - Property Rental API
 
-A scalable Django REST API project with clean architecture, following best practices for separation of concerns.
+A scalable Django REST API backend with clean architecture, following best practices for separation of concerns. Built for a property rental platform with advanced features like map clustering, location-based search, and booking management.
 
 ## Tech Stack
 
@@ -28,7 +28,7 @@ This project follows a strict layered architecture:
 ## Project Structure
 
 ```
-project/
+python-backend/
 ├── config/                 # Project settings
 │   ├── settings.py
 │   ├── urls.py

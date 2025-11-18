@@ -1,6 +1,6 @@
-# Quick Start Guide
+# Python Backend - Quick Start Guide
 
-Get up and running in 5 minutes!
+Get the backend up and running in 5 minutes!
 
 ## Prerequisites
 

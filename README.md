@@ -7,10 +7,11 @@ A scalable Django REST API backend with clean architecture, following best pract
 - **Python 3.11+**
 - **Django 5.0** - Web framework
 - **Django REST Framework** - RESTful API toolkit
-- **MySQL** - Database
+- **PostgreSQL 16** - Database (running in Docker)
 - **Pydantic** - Data validation (Zod equivalent for Python)
 - **JWT** - Authentication
 - **PyTest** - Testing framework
+- **Docker** - Container platform for PostgreSQL
 
 ## Architecture
 
@@ -46,57 +47,58 @@ python-backend/
 └── manage.py
 ```
 
-## Setup Instructions
+## 🚀 Quick Start
 
-### 1. Create Virtual Environment
+**For detailed setup instructions, see [QUICKSTART.md](QUICKSTART.md)**
+
+### Prerequisites
+
+- ✅ Python 3.11 or higher
+- ✅ Docker Desktop installed and **running**
+- ✅ Git (for cloning the repository)
+
+### Installation (5 minutes)
 
 ```bash
+# 1. Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
 
-### 2. Install Dependencies
-
-```bash
+# 2. Install all dependencies
 pip install -r requirements.txt
-```
+pip install email-validator  # Required by Pydantic
 
-### 3. Configure Environment
+# 3. Start PostgreSQL with Docker
+docker compose up -d
 
-```bash
-cp .env.example .env
-# Edit .env with your configuration
-```
+# 4. Wait for PostgreSQL to be ready (5-10 seconds)
+sleep 10
 
-### 4. Setup MySQL Database
-
-```sql
-CREATE DATABASE your_database_name CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'your_database_user'@'localhost' IDENTIFIED BY 'your_database_password';
-GRANT ALL PRIVILEGES ON your_database_name.* TO 'your_database_user'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-### 5. Run Migrations
-
-```bash
-python manage.py makemigrations
+# 5. Run migrations
 python manage.py migrate
-```
 
-### 6. Create Superuser
+# 6. Migrate sample data from SQLite (Required for testing)
+# Make sure sample-data.db is in the python-backend/ directory
+python migrate_sqlite_to_postgres.py
 
-```bash
-python manage.py createsuperuser
-```
-
-### 7. Run Development Server
-
-```bash
+# 7. Start the development server
 python manage.py runserver
 ```
 
-Visit: `http://localhost:8000/`
+Visit: `http://localhost:8000/api/v1/`
+
+### First Time Setup - Important Notes
+
+⚠️ **Common Issues & Solutions:**
+
+1. **sample-data.db not found or empty:** Make sure `sample-data.db` is in the `python-backend/` directory with actual data (100 properties). Verify with: `sqlite3 sample-data.db "SELECT COUNT(*) FROM properties;"`
+2. **Docker not running:** Start Docker Desktop before running `docker compose up -d`
+3. **SSL Certificate errors:** Use `pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org -r requirements.txt`
+4. **psycopg2 compilation errors:** Use `pip install psycopg2-binary --only-binary=psycopg2-binary`
+5. **Port 8000 already in use:** Kill existing process: `lsof -ti:8000 | xargs kill -9`
+6. **Port 5432 already in use:** Stop other PostgreSQL instances or change port in `docker-compose.yml`
+
+For more troubleshooting, see [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md)
 
 ## API Documentation
 

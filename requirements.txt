@@ -8,6 +8,7 @@ psycopg2-binary==2.9.9
 # Validation (Pure Python alternative)
 pydantic==2.9.0
 pydantic-settings==2.5.0
+email-validator==2.3.0
 
 # Authentication & Security
 djangorestframework-simplejwt==5.3.1
